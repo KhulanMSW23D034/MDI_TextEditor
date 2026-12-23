@@ -57,7 +57,23 @@
 
             RichTextBox box = new RichTextBox();
             box.Dock = DockStyle.Fill;
+
+            // Доод талын мэдээллийн мөр
+            StatusStrip bar = new StatusStrip();
+            ToolStripStatusLabel info = new ToolStripStatusLabel("Мөр: 1  Багана: 1  Тэмдэгт: 0");
+            bar.Items.Add(info);
+
+            void UpdateInfo()
+            {
+                int line = box.GetLineFromCharIndex(box.SelectionStart);
+                int column = box.SelectionStart - box.GetFirstCharIndexFromLine(line);
+                info.Text = $"Мөр: {line + 1}  Багана: {column + 1}  Тэмдэгт: {box.TextLength}";
+            }
+            box.SelectionChanged += (s, e) => UpdateInfo();
+            box.TextChanged += (s, e) => UpdateInfo();
+
             child.Controls.Add(box);
+            child.Controls.Add(bar);
 
             child.Show();
             return box;
