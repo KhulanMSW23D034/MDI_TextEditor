@@ -18,6 +18,16 @@
             fileMenu.DropDownItems.Insert(1, new ToolStripMenuItem("Open", null, (s, e) => OpenFile()));
             fileMenu.DropDownItems.Insert(2, new ToolStripMenuItem("Save", null, (s, e) => SaveFile()));
             exitToolStripMenuItem.Click += (s, e) => Close();
+
+            // Edit цэс: Copy, Paste
+            var edit = new ToolStripMenuItem("Edit");
+            var copy = new ToolStripMenuItem("Copy", null, (s, e) => ActiveBox()?.Copy());
+            var paste = new ToolStripMenuItem("Paste", null, (s, e) => ActiveBox()?.Paste());
+            edit.DropDownItems.Add(copy);
+            edit.DropDownItems.Add(paste);
+            // Clipboard-д текст байвал Paste идэвхжинэ
+            edit.DropDownOpening += (s, e) => paste.Enabled = Clipboard.ContainsText();
+            menuStrip1.Items.Insert(1, edit);
         }
 
         private void newToolStripMenuItem_Click(object sender, EventArgs e)
@@ -25,7 +35,12 @@
             CreateChild("Баримт " + (MdiChildren.Length + 1));
         }
 
-        // Шинэ хүү цонх үүсгээд бичих талбарыг нь буцаана
+        // Идэвхтэй баримтын бичих талбар
+        private RichTextBox ActiveBox()
+        {
+            return ActiveMdiChild?.Controls[0] as RichTextBox;
+        }
+
         private RichTextBox CreateChild(string title)
         {
             Form child = new Form();
@@ -52,8 +67,8 @@
 
         private void SaveFile()
         {
-            if (ActiveMdiChild == null) return;
-            RichTextBox box = (RichTextBox)ActiveMdiChild.Controls[0];
+            RichTextBox box = ActiveBox();
+            if (box == null) return;
 
             SaveFileDialog dialog = new SaveFileDialog();
             dialog.Filter = "Text files|*.txt";
