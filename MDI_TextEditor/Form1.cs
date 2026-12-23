@@ -13,21 +13,30 @@
             windowToolStripMenuItem.DropDownItems.Add("Arrange Icons", null, (s, e) => LayoutMdi(MdiLayout.ArrangeIcons));
             menuStrip1.MdiWindowListItem = windowToolStripMenuItem;
 
-            // File цэс: Open, Save, Exit
+            // File цэс
             var fileMenu = (ToolStripMenuItem)newToolStripMenuItem.OwnerItem;
             fileMenu.DropDownItems.Insert(1, new ToolStripMenuItem("Open", null, (s, e) => OpenFile()));
             fileMenu.DropDownItems.Insert(2, new ToolStripMenuItem("Save", null, (s, e) => SaveFile()));
             exitToolStripMenuItem.Click += (s, e) => Close();
 
-            // Edit цэс: Copy, Paste
+            // Edit цэс
             var edit = new ToolStripMenuItem("Edit");
-            var copy = new ToolStripMenuItem("Copy", null, (s, e) => ActiveBox()?.Copy());
+            edit.DropDownItems.Add("Copy", null, (s, e) => ActiveBox()?.Copy());
             var paste = new ToolStripMenuItem("Paste", null, (s, e) => ActiveBox()?.Paste());
-            edit.DropDownItems.Add(copy);
             edit.DropDownItems.Add(paste);
-            // Clipboard-д текст байвал Paste идэвхжинэ
             edit.DropDownOpening += (s, e) => paste.Enabled = Clipboard.ContainsText();
             menuStrip1.Items.Insert(1, edit);
+
+            // Format цэс
+            var format = new ToolStripMenuItem("Format");
+            format.DropDownItems.Add("Color", null, (s, e) => ChangeColor());
+            format.DropDownItems.Add("Font", null, (s, e) => ChangeFont());
+            format.DropDownItems.Add("Left", null, (s, e) => Align(HorizontalAlignment.Left));
+            format.DropDownItems.Add("Center", null, (s, e) => Align(HorizontalAlignment.Center));
+            format.DropDownItems.Add("Right", null, (s, e) => Align(HorizontalAlignment.Right));
+            format.DropDownItems.Add("Zoom In", null, (s, e) => Zoom(0.5f));
+            format.DropDownItems.Add("Zoom Out", null, (s, e) => Zoom(-0.5f));
+            menuStrip1.Items.Insert(2, format);
         }
 
         private void newToolStripMenuItem_Click(object sender, EventArgs e)
@@ -35,7 +44,6 @@
             CreateChild("Баримт " + (MdiChildren.Length + 1));
         }
 
-        // Идэвхтэй баримтын бичих талбар
         private RichTextBox ActiveBox()
         {
             return ActiveMdiChild?.Controls[0] as RichTextBox;
@@ -76,6 +84,34 @@
 
             File.WriteAllText(dialog.FileName, box.Text);
             ActiveMdiChild.Text = Path.GetFileName(dialog.FileName);
+        }
+
+        private void ChangeColor()
+        {
+            RichTextBox box = ActiveBox();
+            ColorDialog dialog = new ColorDialog();
+            if (box != null && dialog.ShowDialog() == DialogResult.OK)
+                box.SelectionColor = dialog.Color;
+        }
+
+        private void ChangeFont()
+        {
+            RichTextBox box = ActiveBox();
+            FontDialog dialog = new FontDialog();
+            if (box != null && dialog.ShowDialog() == DialogResult.OK)
+                box.SelectionFont = dialog.Font;
+        }
+
+        private void Align(HorizontalAlignment side)
+        {
+            RichTextBox box = ActiveBox();
+            if (box != null) box.SelectionAlignment = side;
+        }
+
+        private void Zoom(float step)
+        {
+            RichTextBox box = ActiveBox();
+            if (box != null) box.ZoomFactor = Math.Clamp(box.ZoomFactor + step, 0.5f, 5f);
         }
     }
 }
