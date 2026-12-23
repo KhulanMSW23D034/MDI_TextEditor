@@ -2,6 +2,8 @@
 {
     public partial class Form1 : Form
     {
+        private string searchText = "";
+
         public Form1()
         {
             InitializeComponent();
@@ -11,6 +13,10 @@
             windowToolStripMenuItem.DropDownItems.Add("Tile Horizontal", null, (s, e) => LayoutMdi(MdiLayout.TileHorizontal));
             windowToolStripMenuItem.DropDownItems.Add("Tile Vertical", null, (s, e) => LayoutMdi(MdiLayout.TileVertical));
             windowToolStripMenuItem.DropDownItems.Add("Arrange Icons", null, (s, e) => LayoutMdi(MdiLayout.ArrangeIcons));
+            windowToolStripMenuItem.DropDownItems.Add("Close All", null, (s, e) =>
+            {
+                foreach (Form f in MdiChildren) f.Close();
+            });
             menuStrip1.MdiWindowListItem = windowToolStripMenuItem;
 
             // File цэс
@@ -25,6 +31,8 @@
             var paste = new ToolStripMenuItem("Paste", null, (s, e) => ActiveBox()?.Paste());
             edit.DropDownItems.Add(paste);
             edit.DropDownOpening += (s, e) => paste.Enabled = Clipboard.ContainsText();
+            edit.DropDownItems.Add(new ToolStripMenuItem("Find", null, (s, e) => Find(), Keys.Control | Keys.F));
+            edit.DropDownItems.Add(new ToolStripMenuItem("Find Next", null, (s, e) => FindNext(), Keys.F3));
             menuStrip1.Items.Insert(1, edit);
 
             // Format цэс
@@ -82,11 +90,27 @@
         private void OpenFile()
         {
             OpenFileDialog dialog = new OpenFileDialog();
-            dialog.Filter = "Text files|*.txt";
+            dialog.Filter = "Text files|*.txt|Images|*.jpg;*.bmp;*.gif;*.png";
             if (dialog.ShowDialog() != DialogResult.OK) return;
 
-            RichTextBox box = CreateChild(Path.GetFileName(dialog.FileName));
-            box.Text = File.ReadAllText(dialog.FileName);
+            string name = Path.GetFileName(dialog.FileName);
+            string ext = Path.GetExtension(dialog.FileName).ToLower();
+
+            if (ext == ".txt")
+            {
+                CreateChild(name).Text = File.ReadAllText(dialog.FileName);
+                return;
+            }
+
+            Form child = new Form { Text = name, MdiParent = this };
+            PictureBox picture = new PictureBox
+            {
+                Dock = DockStyle.Fill,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Image = new Bitmap(dialog.FileName)
+            };
+            child.Controls.Add(picture);
+            child.Show();
         }
 
         private void SaveFile()
@@ -122,6 +146,41 @@
         {
             RichTextBox box = ActiveBox();
             if (box != null) box.SelectionAlignment = side;
+        }
+
+        private void Find()
+        {
+            if (ActiveBox() == null) return;
+
+            // Хайх үг асуух жижиг цонх
+            Form dialog = new Form { Text = "Хайх", ClientSize = new Size(300, 80), StartPosition = FormStartPosition.CenterParent };
+            TextBox input = new TextBox { Left = 10, Top = 10, Width = 280, Text = searchText };
+            Button ok = new Button { Text = "OK", Left = 215, Top = 45, DialogResult = DialogResult.OK };
+            dialog.Controls.Add(input);
+            dialog.Controls.Add(ok);
+            dialog.AcceptButton = ok;
+
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            searchText = input.Text;
+            ActiveBox().Select(0, 0);
+            FindNext();
+        }
+
+        private void FindNext()
+        {
+            RichTextBox box = ActiveBox();
+            if (box == null || searchText == "") return;
+
+            int start = box.SelectionStart + box.SelectionLength;
+            int index = box.Text.IndexOf(searchText, start, StringComparison.CurrentCultureIgnoreCase);
+
+            if (index < 0)
+            {
+                MessageBox.Show("Олдсонгүй");
+                return;
+            }
+            box.Focus();
+            box.Select(index, searchText.Length);
         }
 
         private void Zoom(float step)
